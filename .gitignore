@@ -1,0 +1,28 @@
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+venv/
+.env
+
+# Electron (abandoned approach)
+electron/node_modules/
+electron/package-lock.json
+
+# Temporary files
+*.log
+error_log.txt
+
+# Playwright
+.playwright-mcp/
+
+# OS files
+Thumbs.db
+.DS_Store
+nul

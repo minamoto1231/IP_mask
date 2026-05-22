@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络和IP地址计算器</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-card: #161b22;
+    --bg-input: #0d1117;
+    --border: #30363d;
+    --border-focus: #58a6ff;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #d29922;
+    --accent4: #f85149;
+    --tab-bg: #21262d;
+    --tab-hover: #30363d;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 30px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p { color: var(--text-dim); font-size: 14px; margin-top: 4px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .tab-btn {
+    padding: 10px 18px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    transition: all 0.2s;
+    white-space: nowrap;
+    position: relative;
+    bottom: -1px;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--tab-hover); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--tab-bg);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: var(--accent);
+  }
+  .card h3 {
+    font-size: 15px;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  /* Form */
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    align-items: flex-end;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 160px;
+  }
+  .form-group label {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: var(--border-focus);
+  }
+  .form-group textarea {
+    font-family: monospace;
+    resize: vertical;
+    min-height: 60px;
+  }
+  .form-group .hint {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .form-group-btn {
+    flex: 0 0 auto;
+    min-width: auto;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    height: 37px;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #4c8edb; }
+  .btn-secondary {
+    background: var(--tab-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--tab-hover); }
+  .btn + .btn { margin-left: 8px; }
+
+  /* Results Table */
+  .result-table-wrap {
+    overflow-x: auto;
+    margin-top: 12px;
+  }
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .result-table th, .result-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .result-table th {
+    color: var(--text-dim);
+    font-weight: 500;
+    width: 180px;
+    background: rgba(255,255,255,0.03);
+  }
+  .result-table td {
+    font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+    white-space: nowrap;
+  }
+  .result-table tr:last-child td, .result-table tr:last-child th {
+    border-bottom: none;
+  }
+  .result-table .hl { color: var(--accent); }
+  .result-table .hl2 { color: var(--accent2); }
+  .result-table .hl3 { color: var(--accent3); }
+
+  .result-card {
+    margin-top: 16px;
+    overflow-x: auto;
+  }
+
+  /* Alert / Error */
+  .error-msg {
+    color: var(--accent4);
+    font-size: 13px;
+    margin-top: 6px;
+    min-height: 20px;
+  }
+
+  /* Binary display */
+  .binary-display {
+    display: flex;
+    gap: 8px;
+    font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  .binary-display .octet { padding: 4px 8px; border-radius: 4px; }
+  .binary-display .octet.net { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .binary-display .octet.host { background: rgba(63,185,80,0.15); color: var(--accent2); }
+  .binary-display .sep { color: var(--text-dim); display: flex; align-items: center; }
+
+
+  .copy-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent2);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    z-index: 999;
+    animation: fadeInOut 1.5s ease forwards;
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    85% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+  }
+
+  .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .tabs { overflow-x: auto; flex-wrap: nowrap; }
+    .tab-btn { font-size: 13px; padding: 8px 12px; }
+    .form-row { flex-direction: column; }
+    .form-group { min-width: auto; }
+    .result-table th { width: 120px; }
+    .subnet-item { flex-direction: column; gap: 4px; }
+    .header h1 { font-size: 22px; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🌐 网络和IP地址计算器</h1>
+    <p>IP Calculator · 子网掩码转换 · 数值进制转换 · IP 进制转换 · VLSM 子网规划</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="tab-calc">网络计算器</button>
+    <button class="tab-btn" data-tab="tab-conv">掩码转换器</button>
+    <button class="tab-btn" data-tab="tab-number">数值转换</button>
+    <button class="tab-btn" data-tab="tab-binary">进制转换</button>
+    <button class="tab-btn" data-tab="tab-vlsm">VLSM 子网规划</button>
+  </div>
+
+  <!-- ==================== TAB 1: IP Calculator ==================== -->
+  <div class="tab-content active" id="tab-calc">
+    <div class="card">
+      <h2>网络和IP地址计算器</h2>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+        输入 IP 地址和子网掩码，计算网络地址、广播地址、主机范围等信息。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>IP 地址</label>
+          <input type="text" id="calc-ip" placeholder="例如: 192.168.1.100" value="192.168.1.100">
+        </div>
+        <div class="form-group">
+          <label>子网掩码 / CIDR</label>
+          <input type="text" id="calc-mask" placeholder="例如: 255.255.255.0 或 /24" value="255.255.255.0">
+        </div>
+        <div class="form-group form-group-btn">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="doCalculate()">计算</button>
+        </div>
+      </div>
+      <div class="error-msg" id="calc-error"></div>
+    </div>
+
+    <div class="card result-card" id="calc-result" style="display:none;">
+      <div class="flex-between">
+        <h2>计算结果</h2>
+        <button class="btn btn-secondary" onclick="copyCalcResult()">复制结果</button>
+      </div>
+      <table class="result-table" id="calc-result-table"></table>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: Mask Converter ==================== -->
+  <div class="tab-content" id="tab-conv">
+    <div class="card">
+      <h2>子网掩码转换器</h2>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+        CIDR 前缀长度、点分十进制、二进制三种格式相互转换。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>CIDR 前缀长度</label>
+          <input type="number" id="conv-cidr" placeholder="0-32" min="0" max="32" value="24">
+        </div>
+        <div class="form-group">
+          <label>点分十进制</label>
+          <input type="text" id="conv-dotted" placeholder="如: 255.255.255.0">
+        </div>
+        <div class="form-group">
+          <label>二进制（点分）</label>
+          <input type="text" id="conv-binary" placeholder="如: 11111111.11111111.11111111.00000000">
+        </div>
+        <div class="form-group form-group-btn">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="doMaskConvert()">转换</button>
+        </div>
+      </div>
+      <div class="error-msg" id="conv-error"></div>
+    </div>
+
+    <div class="card result-card" id="conv-result" style="display:none;">
+      <div class="flex-between">
+        <h2>转换结果</h2>
+        <button class="btn btn-secondary" onclick="copyConvResult()">复制结果</button>
+      </div>
+      <table class="result-table" id="conv-result-table"></table>
+
+      <h3 style="margin-top:20px;">所有有效子网掩码</h3>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:8px;">
+        CIDR /0 到 /32 对应的子网掩码列表：
+      </p>
+      <div id="all-masks-list" style="font-family:monospace;font-size:13px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px;">
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== TAB 3: Number Base Converter ==================== -->
+  <div class="tab-content" id="tab-number">
+    <div class="card">
+      <h2>数值进制转换器</h2>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+        在二进制、八进制、十进制、十六进制之间任意互转。
+      </p>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;">
+          <label>输入数值</label>
+          <input type="text" id="num-input" placeholder="例如: 255" value="255">
+        </div>
+        <div class="form-group" style="flex:0 0 140px;">
+          <label>输入进制</label>
+          <select id="num-base">
+            <option value="10">十进制</option>
+            <option value="2">二进制</option>
+            <option value="8">八进制</option>
+            <option value="16">十六进制</option>
+          </select>
+        </div>
+        <div class="form-group form-group-btn">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="doNumberConvert()">转换</button>
+        </div>
+      </div>
+      <div class="error-msg" id="num-error"></div>
+    </div>
+
+    <div class="card result-card" id="num-result" style="display:none;">
+      <div class="flex-between">
+        <h2>转换结果</h2>
+        <button class="btn btn-secondary" onclick="copyNumResult()">复制结果</button>
+      </div>
+      <table class="result-table" id="num-result-table"></table>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 4: Binary/Number Converter ==================== -->
+  <div class="tab-content" id="tab-binary">
+    <div class="card">
+      <h2>进制转换器</h2>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+        转换 IPv4 地址或任意十进制数的二进制、十六进制、八进制表示。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>IPv4 地址（可选）</label>
+          <input type="text" id="bin-ip" placeholder="例如: 192.168.1.100" value="192.168.1.100">
+        </div>
+        <div class="form-group">
+          <label>任意十进制数（可选）</label>
+          <input type="text" id="bin-number" placeholder="例如: 255 或 1024">
+        </div>
+        <div class="form-group form-group-btn">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="doBinary()">转换</button>
+        </div>
+      </div>
+      <div class="error-msg" id="bin-error"></div>
+    </div>
+
+    <div class="card result-card" id="bin-result" style="display:none;">
+      <div class="flex-between">
+        <h2>转换结果</h2>
+        <button class="btn btn-secondary" onclick="copyBinResult()">复制结果</button>
+      </div>
+      <table class="result-table" id="bin-result-table"></table>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 6: VLSM ==================== -->
+  <div class="tab-content" id="tab-vlsm">
+    <div class="card">
+      <h2>VLSM 子网规划工具</h2>
+      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">
+        输入主网络和各部门需要的主机数，自动划分子网。
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>主网络地址</label>
+          <input type="text" id="vlsm-network" placeholder="例如: 192.168.1.0" value="192.168.1.0">
+        </div>
+        <div class="form-group">
+          <label>主网络掩码 / CIDR</label>
+          <input type="text" id="vlsm-mask" placeholder="例如: 255.255.255.0 或 /24" value="255.255.255.0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;">
+          <label>各子网需要的主机数（逗号分隔或每行一个）</label>
+          <textarea id="vlsm-hosts" placeholder="例如: 50, 30, 20, 10, 5" rows="3">50, 30, 20, 10, 5</textarea>
+          <span class="hint">按主机数从大到小排列，系统会自动排序。</span>
+        </div>
+        <div class="form-group form-group-btn">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="doVLSM()">划分子网</button>
+        </div>
+      </div>
+      <div class="error-msg" id="vlsm-error"></div>
+    </div>
+
+    <div class="card result-card" id="vlsm-result" style="display:none;">
+      <div class="flex-between">
+        <h2>子网规划结果</h2>
+        <button class="btn btn-secondary" onclick="copyVLSMResult()">复制结果</button>
+      </div>
+      <div id="vlsm-result-content"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ====================================================================
+//  UTILITY FUNCTIONS
+// ====================================================================
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'copy-toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1600);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('已复制到剪贴板');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('已复制到剪贴板');
+  }
+}
+
+function isValidIP(ip) {
+  const p = ip.trim().split('.');
+  if (p.length !== 4) return false;
+  return p.every(v => {
+    const n = parseInt(v, 10);
+    return !isNaN(n) && n >= 0 && n <= 255 && String(n) === v.trim();
+  });
+}
+
+function isValidMask(mask) {
+  if (mask.startsWith('/')) {
+    const n = parseInt(mask.slice(1), 10);
+    return !isNaN(n) && n >= 0 && n <= 32;
+  }
+  if (!isValidIP(mask)) return false;
+  const bin = ipToBin(mask).replace(/\./g, '');
+  return /^1*0*$/.test(bin);
+}
+
+function ipToNum(ip) {
+  return ip.trim().split('.').reduce((acc, v) => (acc << 8) + parseInt(v, 10), 0) >>> 0;
+}
+
+function numToIP(n) {
+  return [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff].join('.');
+}
+
+function ipToBin(ip) {
+  return ip.trim().split('.').map(v => {
+    const b = parseInt(v, 10).toString(2);
+    return '0'.repeat(8 - b.length) + b;
+  }).join('.');
+}
+
+function binToIP(bin) {
+  return bin.split('.').map(b => parseInt(b, 10).toString(10)).join('.');
+}
+
+function cidrToMask(cidr) {
+  const n = parseInt(cidr, 10);
+  const mask = n === 0 ? 0 : (0xffffffff << (32 - n)) >>> 0;
+  return numToIP(mask);
+}
+
+function maskToCidr(mask) {
+  const bin = ipToBin(isValidIP(mask) ? mask : '0.0.0.0').replace(/\./g, '');
+  return bin.split('').filter(b => b === '1').length;
+}
+
+function parseMask(input) {
+  input = input.trim();
+  if (input.startsWith('/')) {
+    const cidr = parseInt(input.slice(1), 10);
+    return { cidr, mask: cidrToMask(cidr), binary: ipToBin(cidrToMask(cidr)) };
+  }
+  // Try dotted decimal
+  if (isValidIP(input)) {
+    const cidr = maskToCidr(input);
+    return { cidr, mask: input, binary: ipToBin(input) };
+  }
+  // Try CIDR number alone
+  const n = parseInt(input, 10);
+  if (!isNaN(n) && n >= 0 && n <= 32) {
+    return { cidr: n, mask: cidrToMask(n), binary: ipToBin(cidrToMask(n)) };
+  }
+  return null;
+}
+
+function networkAddress(ip, cidr) {
+  const nip = ipToNum(ip);
+  const mask = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+  return numToIP(nip & mask);
+}
+
+function broadcastAddress(ip, cidr) {
+  const nip = ipToNum(ip);
+  const mask = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+  return numToIP((nip & mask) | (~mask >>> 0));
+}
+
+function wildcardMask(cidr) {
+  const mask = cidr === 0 ? 0 : (0xffffffff << (32 - cidr)) >>> 0;
+  return numToIP(~mask >>> 0);
+}
+
+function ipClass(ip) {
+  const first = parseInt(ip.trim().split('.')[0], 10);
+  if (first >= 1 && first <= 126) return { cls: 'A', defaultCIDR: 8, range: '1.0.0.0 - 126.255.255.255', private: first === 10 };
+  if (first >= 128 && first <= 191) return { cls: 'B', defaultCIDR: 16, range: '128.0.0.0 - 191.255.255.255', private: first === 172 || first === 172 | false };
+  if (first >= 192 && first <= 223) return { cls: 'C', defaultCIDR: 24, range: '192.0.0.0 - 223.255.255.255', private: first === 192 };
+  if (first >= 224 && first <= 239) return { cls: 'D', defaultCIDR: 'N/A', range: '224.0.0.0 - 239.255.255.255 (组播)', private: false };
+  if (first >= 240 && first <= 255) return { cls: 'E', defaultCIDR: 'N/A', range: '240.0.0.0 - 255.255.255.255 (保留)', private: false };
+  return { cls: '?', defaultCIDR: 'N/A', range: '未知', private: false };
+}
+
+function isPrivateIP(ip) {
+  const n = ipToNum(ip);
+  // JS位运算返回有符号32位整数，使用 >>> 0 转为无符号再比较
+  // 10.0.0.0/8
+  if ((n & 0xff000000) >>> 0 === 0x0a000000) return true;
+  // 172.16.0.0/12
+  if ((n & 0xfff00000) >>> 0 === 0xac100000) return true;
+  // 192.168.0.0/16
+  if ((n & 0xffff0000) >>> 0 === 0xc0a80000) return true;
+  // 127.0.0.0/8 (loopback)
+  if ((n & 0xff000000) >>> 0 === 0x7f000000) return true;
+  return false;
+}
+
+function totalHosts(cidr) {
+  if (cidr >= 31) return cidr === 31 ? 2 : 1;
+  return Math.pow(2, 32 - cidr) - 2;
+}
+
+function formatNumber(n) {
+  return n.toLocaleString();
+}
+
+// Generate all valid subnet masks
+function allValidMasks() {
+  const masks = [];
+  for (let i = 0; i <= 32; i++) {
+    const mask = cidrToMask(i);
+    masks.push({ cidr: i, mask, binary: ipToBin(mask), hosts: i >= 31 ? (i === 31 ? 2 : 1) : Math.pow(2, 32 - i) - 2 });
+  }
+  return masks;
+}
+
+// ====================================================================
+//  TAB SWITCHING
+// ====================================================================
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ====================================================================
+//  TAB 1: NETWORK CALCULATOR
+// ====================================================================
+
+function doCalculate() {
+  const ip = document.getElementById('calc-ip').value.trim();
+  const maskInput = document.getElementById('calc-mask').value.trim();
+  const errEl = document.getElementById('calc-error');
+
+  if (!isValidIP(ip)) { errEl.textContent = '请输入有效的 IP 地址（如 192.168.1.100）'; return; }
+
+  const parsed = parseMask(maskInput);
+  if (!parsed) { errEl.textContent = '请输入有效的子网掩码（如 255.255.255.0 或 /24）'; return; }
+
+  errEl.textContent = '';
+  const { cidr, mask, binary } = parsed;
+
+  const netAddr = networkAddress(ip, cidr);
+  const bcastAddr = broadcastAddress(ip, cidr);
+  const wildcard = wildcardMask(cidr);
+  const hosts = totalHosts(cidr);
+  const ipNum = ipToNum(ip);
+  const netNum = ipToNum(netAddr);
+  const bcastNum = ipToNum(bcastAddr);
+
+  let firstHost = '-', lastHost = '-';
+  if (hosts > 0 && cidr < 31) {
+    firstHost = numToIP(netNum + 1);
+    lastHost = numToIP(bcastNum - 1);
+  } else if (cidr === 31) {
+    firstHost = netAddr;
+    lastHost = bcastAddr;
+  }
+
+  const cls = ipClass(ip);
+  const priv = isPrivateIP(ip);
+  const isNetAddr = ipNum === netNum;
+  const isBcast = ipNum === bcastNum;
+
+  // Binary display: network bits vs host bits
+  const ipBin = ipToBin(ip);
+  const ipBinParts = ipBin.split('.');
+  const netBytes = Math.ceil(cidr / 8);
+  const hostStartBit = cidr % 8;
+
+  let binaryHTML = '<div class="binary-display">';
+  ipBinParts.forEach((part, i) => {
+    if (i < netBytes - 1 || (i === netBytes - 1 && hostStartBit === 0)) {
+      binaryHTML += `<span class="octet net">${part}</span>`;
+    } else if (i > netBytes - 1) {
+      binaryHTML += `<span class="octet host">${part}</span>`;
+    } else {
+      // Split this octet
+      const netPart = part.slice(0, hostStartBit);
+      const hostPart = part.slice(hostStartBit);
+      binaryHTML += `<span class="octet net">${netPart}</span><span class="octet host">${hostPart}</span>`;
+    }
+    if (i < 3) binaryHTML += '<span class="sep">.</span>';
+  });
+  binaryHTML += '</div>';
+
+  const rows = [
+    ['输入 IP 地址', ip, 'hl'],
+    ['子网掩码', `${mask} (/${cidr})`, ''],
+    ['掩码（二进制）', binary, ''],
+    ['IP 地址（二进制）', binaryHTML, ''],
+    ['IP 类别', `${cls.cls}类 · ${cls.range}`, ''],
+    ['是否为私网 IP', priv ? '是 (Private)' : '否 (Public)', priv ? 'hl2' : ''],
+    ['是否为网络地址', isNetAddr ? '是' : '否', isNetAddr ? 'hl3' : ''],
+    ['是否为广播地址', isBcast ? '是' : '否', isBcast ? 'hl4' : ''],
+    ['网络地址 (Network)', netAddr, 'hl'],
+    ['广播地址 (Broadcast)', bcastAddr, 'hl'],
+    ['通配符掩码 (Wildcard)', wildcard, ''],
+    ['首可用主机 (First Host)', firstHost, 'hl2'],
+    ['末可用主机 (Last Host)', lastHost, 'hl2'],
+    ['可用主机数', formatNumber(hosts), 'hl2'],
+    ['总地址数', formatNumber(Math.pow(2, 32 - cidr)), ''],
+  ];
+
+  const table = document.getElementById('calc-result-table');
+  table.innerHTML = rows.map(([label, value, cls]) =>
+    `<tr><th>${label}</th><td class="${cls}">${value}</td></tr>`
+  ).join('');
+  document.getElementById('calc-result').style.display = 'block';
+}
+
+function copyCalcResult() {
+  const rows = document.querySelectorAll('#calc-result-table tr');
+  const text = Array.from(rows).map(r => {
+    const th = r.querySelector('th')?.textContent || '';
+    const td = r.querySelector('td')?.textContent || '';
+    return `${th}: ${td}`;
+  }).join('\n');
+  copyText(text);
+}
+
+// ====================================================================
+//  TAB 2: MASK CONVERTER
+// ====================================================================
+
+function doMaskConvert() {
+  const cidrInput = document.getElementById('conv-cidr').value.trim();
+  const dottedInput = document.getElementById('conv-dotted').value.trim();
+  const binaryInput = document.getElementById('conv-binary').value.trim();
+  const errEl = document.getElementById('conv-error');
+
+  let cidr, mask, binary;
+  const sources = [];
+
+  if (cidrInput) {
+    const n = parseInt(cidrInput, 10);
+    if (!isNaN(n) && n >= 0 && n <= 32) {
+      cidr = n;
+      mask = cidrToMask(cidr);
+      binary = ipToBin(mask);
+      sources.push('CIDR');
+    } else {
+      errEl.textContent = 'CIDR 前缀必须为 0-32 之间的整数';
+      return;
+    }
+  } else if (dottedInput) {
+    if (!isValidIP(dottedInput)) { errEl.textContent = '请输入有效的点分十进制掩码'; return; }
+    if (!isValidMask(dottedInput)) { errEl.textContent = '这不是一个有效的子网掩码（需连续 1 位）'; return; }
+    cidr = maskToCidr(dottedInput);
+    mask = dottedInput;
+    binary = ipToBin(mask);
+    sources.push('点分十进制');
+  } else if (binaryInput) {
+    const parts = binaryInput.trim().split('.');
+    if (parts.length !== 4 || !parts.every(p => /^[01]{8}$/.test(p))) {
+      errEl.textContent = '请输入有效的二进制掩码格式：8位二进制数，点号分隔';
+      return;
+    }
+    const binStr = parts.join('');
+    if (!/^1*0*$/.test(binStr)) { errEl.textContent = '二进制子网掩码必须由连续的 1 和连续的 0 组成'; return; }
+    cidr = binStr.split('').filter(c => c === '1').length;
+    mask = binToIP(parts.join('.'));
+    binary = parts.join('.');
+    sources.push('二进制');
+  } else {
+    errEl.textContent = '请至少输入 CIDR、点分十进制或二进制中的一项';
+    return;
+  }
+
+  errEl.textContent = '';
+  const hosts = totalHosts(cidr);
+
+  const rows = [
+    ['CIDR 前缀长度', `/${cidr}`, 'hl'],
+    ['点分十进制', mask, ''],
+    ['二进制', binary, ''],
+    ['通配符掩码（十进制）', wildcardMask(cidr), ''],
+    ['通配符掩码（二进制）', ipToBin(wildcardMask(cidr)), ''],
+    ['可用主机数', formatNumber(hosts), 'hl2'],
+    ['地址总数', formatNumber(Math.pow(2, 32 - cidr)), ''],
+    ['来源', sources.join(' + '), ''],
+  ];
+
+  const table = document.getElementById('conv-result-table');
+  table.innerHTML = rows.map(([label, value, cls]) =>
+    `<tr><th>${label}</th><td class="${cls}">${value}</td></tr>`
+  ).join('');
+  document.getElementById('conv-result').style.display = 'block';
+
+  // Fill in the other fields
+  if (!cidrInput) document.getElementById('conv-cidr').value = cidr;
+  if (!dottedInput) document.getElementById('conv-dotted').value = mask;
+  if (!binaryInput) document.getElementById('conv-binary').value = binary;
+
+  // Show all masks
+  renderAllMasks();
+}
+
+function renderAllMasks() {
+  const div = document.getElementById('all-masks-list');
+  const masks = allValidMasks();
+  div.innerHTML = masks.map(m =>
+    `<span style="padding:4px 8px;border-radius:4px;background:var(--tab-bg);border:1px solid var(--border);">
+      <span style="color:var(--accent)">/${m.cidr}</span>
+      <span style="color:var(--text-dim)"> → </span>
+      <span>${m.mask}</span>
+      <span style="color:var(--text-dim);font-size:12px"> (${m.hosts === 1 ? '1' : formatNumber(m.hosts)} 主机)</span>
+    </span>`
+  ).join('');
+}
+
+function copyConvResult() {
+  const rows = document.querySelectorAll('#conv-result-table tr');
+  const text = Array.from(rows).map(r => {
+    const th = r.querySelector('th')?.textContent || '';
+    const td = r.querySelector('td')?.textContent || '';
+    return `${th}: ${td}`;
+  }).join('\n');
+  copyText(text);
+}
+
+// Auto-convert when typing in conv fields
+document.getElementById('conv-cidr').addEventListener('input', () => {
+  document.getElementById('conv-dotted').value = '';
+  document.getElementById('conv-binary').value = '';
+});
+document.getElementById('conv-dotted').addEventListener('input', () => {
+  document.getElementById('conv-cidr').value = '';
+  document.getElementById('conv-binary').value = '';
+});
+document.getElementById('conv-binary').addEventListener('input', () => {
+  document.getElementById('conv-cidr').value = '';
+  document.getElementById('conv-dotted').value = '';
+});
+
+
+// ====================================================================
+//  TAB 5: BINARY / HEX CONVERTER
+// ====================================================================
+
+function doBinary() {
+  const ip = document.getElementById('bin-ip').value.trim();
+  const numStr = document.getElementById('bin-number').value.trim();
+  const errEl = document.getElementById('bin-error');
+
+  const hasIP = ip.length > 0;
+  const hasNum = numStr.length > 0;
+
+  if (!hasIP && !hasNum) { errEl.textContent = '请输入 IP 地址和/或任意十进制数'; return; }
+
+  const rows = [];
+
+  // --- IP conversion ---
+  if (hasIP) {
+    if (!isValidIP(ip)) { errEl.textContent = 'IP 地址格式无效（如 192.168.1.100）'; return; }
+    const nums = ip.split('.').map(Number);
+    const bins = nums.map(n => {
+      const b = n.toString(2);
+      return '0'.repeat(8 - b.length) + b;
+    });
+    const hexs = nums.map(n => n.toString(16).toUpperCase().padStart(2, '0'));
+    const binFull = bins.join('.');
+    const hexFull = hexs.join('.');
+    const ipNum = ipToNum(ip);
+
+    rows.push(
+      ['── IPv4 地址 ──', '', ''],
+      ['IP 地址', ip, 'hl'],
+      ['二进制（点分）', binFull, ''],
+      ['十六进制（点分）', hexFull, ''],
+      ['十进制（32位整数）', `${ipNum}`, ''],
+      ['十六进制（32位）', `0x${ipNum.toString(16).toUpperCase().padStart(8, '0')}`, ''],
+    );
+
+    const labels = ['Octet 1', 'Octet 2', 'Octet 3', 'Octet 4'];
+    nums.forEach((n, i) => {
+      rows.push([
+        labels[i],
+        `十进制: ${n} | 二进制: ${bins[i]} | 十六进制: 0x${hexs[i]}`,
+        ''
+      ]);
+    });
+  }
+
+  // --- Number conversion ---
+  if (hasNum) {
+    const num = parseInt(numStr, 10);
+    if (isNaN(num) || num < 0 || !/^\d+$/.test(numStr)) {
+      errEl.textContent = '请输入有效的非负整数';
+      return;
+    }
+    errEl.textContent = '';
+
+    if (hasIP) rows.push(['', '', '']);
+
+    rows.push(
+      ['── 任意数字 ──', '', ''],
+      ['十进制', `${num}`, 'hl'],
+      ['二进制', `${num.toString(2)}`, ''],
+      ['八进制', `0o${num.toString(8)}`, ''],
+      ['十六进制', `0x${num.toString(16).toUpperCase()}`, ''],
+      ['十六进制（补0）', `0x${num.toString(16).toUpperCase().padStart(8, '0')}`, ''],
+    );
+
+    // Show bit breakdown for numbers up to 32 bits
+    if (num <= 0xFFFFFFFF) {
+      const binStr = num.toString(2);
+      const padded = '0'.repeat(Math.ceil(binStr.length / 4) * 4 - binStr.length) + binStr;
+      const nibbles = padded.match(/.{4}/g) || [];
+      rows.push(['二进制（4位分组）', nibbles.join(' '), '']);
+      rows.push(['位数', `${binStr.length} bit`, '']);
+    }
+  }
+
+  const table = document.getElementById('bin-result-table');
+  table.innerHTML = rows.map(([label, value, cls]) =>
+    label === '── IPv4 地址 ──' || label === '── 任意数字 ──'
+      ? `<tr><th style="color:var(--accent2);font-weight:600;width:auto;font-size:13px">${value || label}</th><td style="border:none;padding:4px"></td></tr>`
+      : value !== ''
+        ? `<tr><th>${label}</th><td class="${cls}">${value}</td></tr>`
+        : `<tr><td colspan="2" style="border:none;padding:2px"></td></tr>`
+  ).join('');
+  document.getElementById('bin-result').style.display = 'block';
+}
+
+function copyBinResult() {
+  const rows = document.querySelectorAll('#bin-result-table tr');
+  const text = Array.from(rows).map(r => {
+    const th = r.querySelector('th')?.textContent || '';
+    const td = r.querySelector('td')?.textContent || '';
+    if (!th && !td) return '';
+    return `${th}: ${td}`;
+  }).filter(s => s).join('\n');
+  copyText(text);
+}
+
+// ====================================================================
+//  TAB 6: VLSM SUBNET PLANNING
+// ====================================================================
+
+function doVLSM() {
+  const netInput = document.getElementById('vlsm-network').value.trim();
+  const maskInput = document.getElementById('vlsm-mask').value.trim();
+  const hostsInput = document.getElementById('vlsm-hosts').value.trim();
+  const errEl = document.getElementById('vlsm-error');
+
+  if (!isValidIP(netInput)) { errEl.textContent = '请输入有效的主网络地址'; return; }
+
+  const parsed = parseMask(maskInput);
+  if (!parsed) { errEl.textContent = '请输入有效的主网络掩码'; return; }
+
+  // Parse host requirements
+  const hostReqs = hostsInput.split(/[,\n\r]+/).map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n) && n > 0);
+  if (hostReqs.length === 0) { errEl.textContent = '请输入至少一个有效的主机需求数'; return; }
+
+  errEl.textContent = '';
+
+  // Sort descending
+  hostReqs.sort((a, b) => b - a);
+
+  // Calculate subnets
+  let currentNet = ipToNum(netInput);
+  const mainCIDR = parsed.cidr;
+  const subnets = [];
+
+  for (let i = 0; i < hostReqs.length; i++) {
+    const needed = hostReqs[i];
+    // Find smallest CIDR that fits needed hosts
+    // Formula: need at least needed + 2 addresses (network + broadcast)
+    // For /31, need 2 addresses = 2 hosts (no network/broadcast)
+    // For /32, need 1 address = 1 host
+    let subnetCIDR;
+    if (needed <= 1) {
+      subnetCIDR = 32;
+    } else if (needed === 2) {
+      subnetCIDR = 31;
+    } else {
+      // Need needed + 2 addresses
+      const totalNeeded = needed + 2;
+      subnetCIDR = 32 - Math.ceil(Math.log2(totalNeeded));
+      // For /31, we already handled
+      if (subnetCIDR > 31) subnetCIDR = 31;
+    }
+
+    // Can't have CIDR smaller than main
+    if (subnetCIDR < mainCIDR) {
+      // Try to round up the host requirement
+      errEl.textContent = `警告：子网 ${i+1} 需要 ${needed} 个主机，但网络空间不足。`;
+      subnetCIDR = mainCIDR;
+    }
+
+    const subnetMask = cidrToMask(subnetCIDR);
+    const subnetAddr = numToIP(currentNet);
+    const size = Math.pow(2, 32 - subnetCIDR);
+    const bcastAddr = numToIP(currentNet + size - 1);
+
+    let firstHost, lastHost;
+    if (subnetCIDR === 32) {
+      firstHost = subnetAddr;
+      lastHost = subnetAddr;
+    } else if (subnetCIDR === 31) {
+      firstHost = subnetAddr;
+      lastHost = bcastAddr;
+    } else {
+      firstHost = numToIP(currentNet + 1);
+      lastHost = numToIP(currentNet + size - 2);
+    }
+
+    const actualHosts = subnetCIDR >= 31 ? (subnetCIDR === 31 ? 2 : 1) : size - 2;
+    const wasted = actualHosts - needed;
+
+    subnets.push({
+      index: i + 1,
+      name: `子网 ${i + 1}`,
+      cidr: subnetCIDR,
+      mask: subnetMask,
+      address: subnetAddr,
+      broadcast: bcastAddr,
+      firstHost,
+      lastHost,
+      size,
+      needed,
+      actualHosts,
+      wasted: Math.max(0, wasted),
+      binary: ipToBin(subnetAddr) + ' /' + subnetCIDR,
+    });
+
+    currentNet += size;
+  }
+
+  // Render results
+  const div = document.getElementById('vlsm-result-content');
+
+  // Summary
+  const totalNeeded = hostReqs.reduce((a, b) => a + b, 0);
+  const totalAllocated = subnets.reduce((a, s) => a + s.size, 0);
+  const totalWasted = subnets.reduce((a, s) => a + s.wasted, 0);
+
+  let html = `
+    <div style="margin-bottom:16px;padding:12px 16px;background:rgba(88,166,255,0.08);border-radius:4px;">
+      <strong>主网络：</strong> ${netInput}/${mainCIDR} &nbsp;|&nbsp;
+      <strong>子网数量：</strong> ${subnets.length} &nbsp;|&nbsp;
+      <strong>需求总数：</strong> ${formatNumber(totalNeeded)} &nbsp;|&nbsp;
+      <strong>分配总数：</strong> ${formatNumber(totalAllocated)} &nbsp;|&nbsp;
+      <strong>浪费 IP：</strong> <span style="color:var(--accent3)">${formatNumber(totalWasted)}</span>
+    </div>
+  `;
+
+  // Check if exceeds main network
+  const mainSize = Math.pow(2, 32 - mainCIDR);
+  const mainEnd = ipToNum(netInput) + mainSize;
+  if (currentNet > mainEnd) {
+    html += `<div style="margin-bottom:12px;padding:8px 12px;background:rgba(248,81,73,0.1);border:1px solid var(--accent4);border-radius:4px;font-size:13px;color:var(--accent4);">
+      ⚠️ 子网超出了主网络范围！主网络 ${netInput}/${mainCIDR} 只能容纳 ${formatNumber(mainSize)} 个地址。
+    </div>`;
+  }
+
+  // Table
+  html += '<table class="result-table"><thead><tr>';
+  html += '<th>#</th><th>子网地址</th><th>CIDR</th><th>子网掩码</th><th>首主机</th><th>末主机</th>';
+  html += '<th>广播地址</th><th>需求</th><th>分配</th><th>浪费</th></tr></thead><tbody>';
+
+  subnets.forEach(s => {
+    const warnClass = s.wasted > s.needed * 0.5 ? ' style="color:var(--accent3)"' : '';
+    html += `<tr>
+      <td>${s.index}</td>
+      <td class="hl">${s.address}</td>
+      <td class="hl">/${s.cidr}</td>
+      <td>${s.mask}</td>
+      <td class="hl2">${s.firstHost}</td>
+      <td class="hl2">${s.lastHost}</td>
+      <td>${s.broadcast}</td>
+      <td>${s.needed}</td>
+      <td>${s.actualHosts}</td>
+      <td${warnClass}>${s.wasted}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+
+  // Utilization
+  const utilization = totalNeeded / totalAllocated * 100;
+  html += `<div style="margin-top:12px;font-size:13px;color:var(--text-dim);">
+    IP 利用率：<strong style="color:${utilization > 80 ? 'var(--accent2)' : utilization > 50 ? 'var(--accent3)' : 'var(--accent4)'}">${utilization.toFixed(1)}%</strong>
+    （已利用 ${formatNumber(totalNeeded)} / 共分配 ${formatNumber(totalAllocated)}）
+  </div>`;
+
+  div.innerHTML = html;
+  document.getElementById('vlsm-result').style.display = 'block';
+}
+
+function copyVLSMResult() {
+  const rows = document.querySelectorAll('#vlsm-result-content table tbody tr');
+  const text = Array.from(rows).map(r => {
+    const tds = r.querySelectorAll('td');
+    return Array.from(tds).map(td => td.textContent).join('\t');
+  }).join('\n');
+  copyText('子网地址\tCIDR\t掩码\t首主机\t末主机\t广播地址\t需求\t分配\t浪费\n' + text);
+}
+
+// ====================================================================
+//  TAB 3: NUMBER BASE CONVERTER
+// ====================================================================
+
+function doNumberConvert() {
+  const input = document.getElementById('num-input').value.trim();
+  const base = parseInt(document.getElementById('num-base').value, 10);
+  const errEl = document.getElementById('num-error');
+
+  if (!input) { errEl.textContent = '请输入数值'; return; }
+
+  // Parse input based on selected base
+  let decimalValue;
+  const trimmed = input.replace(/^0[box]/i, ''); // strip 0x, 0b, 0o prefixes if present
+
+  if (base === 10) {
+    if (!/^-?\d+$/.test(trimmed)) { errEl.textContent = '请输入有效的十进制整数'; return; }
+    decimalValue = parseInt(trimmed, 10);
+    if (isNaN(decimalValue)) { errEl.textContent = '数值超出可解析范围'; return; }
+  } else if (base === 2) {
+    const clean = trimmed.replace(/[\s_.]/g, '');
+    if (!/^[01]+$/.test(clean)) { errEl.textContent = '请输入有效的二进制数（仅 0 和 1）'; return; }
+    // Handle large numbers that exceed parseInt's safe range
+    if (clean.length > 64) { errEl.textContent = '二进制数过长（最多 64 位）'; return; }
+    decimalValue = BigInt('0b' + clean);
+    if (decimalValue > BigInt(Number.MAX_SAFE_INTEGER)) {
+      // Use BigInt path
+      return renderBigIntResult(decimalValue, errEl);
+    }
+    decimalValue = Number(decimalValue);
+  } else if (base === 8) {
+    const clean = trimmed.replace(/[\s_.]/g, '');
+    if (!/^[0-7]+$/.test(clean)) { errEl.textContent = '请输入有效的八进制数（0-7）'; return; }
+    if (clean.length > 64) { errEl.textContent = '八进制数过长'; return; }
+    decimalValue = BigInt('0o' + clean);
+    if (decimalValue > BigInt(Number.MAX_SAFE_INTEGER)) {
+      return renderBigIntResult(decimalValue, errEl);
+    }
+    decimalValue = Number(decimalValue);
+  } else if (base === 16) {
+    const clean = trimmed.replace(/[\s_.]/g, '');
+    if (!/^[0-9a-fA-F]+$/.test(clean)) { errEl.textContent = '请输入有效的十六进制数（0-9, A-F）'; return; }
+    if (clean.length > 64) { errEl.textContent = '十六进制数过长'; return; }
+    decimalValue = BigInt('0x' + clean);
+    if (decimalValue > BigInt(Number.MAX_SAFE_INTEGER)) {
+      return renderBigIntResult(decimalValue, errEl);
+    }
+    decimalValue = Number(decimalValue);
+  }
+
+  if (decimalValue < 0) { errEl.textContent = '暂不支持负数'; return; }
+  errEl.textContent = '';
+
+  renderNumberResult(decimalValue);
+}
+
+function renderNumberResult(num) {
+  const binStr = num.toString(2);
+  const octStr = num.toString(8);
+  const hexStr = num.toString(16).toUpperCase();
+
+  const rows = [];
+
+  // Value row
+  rows.push(['十进制', num.toLocaleString(), 'hl']);
+
+  // Binary with 4-bit grouping
+  const paddedLen = Math.ceil(binStr.length / 4) * 4;
+  const binPadded = '0'.repeat(paddedLen - binStr.length) + binStr;
+  const nibbles = binPadded.match(/.{4}/g) || [];
+  rows.push(['二进制', binStr, '']);
+  rows.push(['二进制（4位分组）', nibbles.join(' '), '']);
+
+  // Octet / byte breakdown for numbers that fit in 32 bits
+  if (num <= 0xFFFFFFFF) {
+    const hexPad = hexStr.padStart(8, '0');
+    const octets = [];
+    for (let i = 0; i < 8; i += 2) {
+      octets.push(hexPad.slice(i, i + 2));
+    }
+    rows.push(['字节（十六进制）', octets.join(' '), '']);
+    if (num <= 0xFFFFFF) {
+      const binPadded24 = ('0'.repeat(24 - binStr.length) + binStr).match(/.{8}/g) || [];
+      rows.push(['字节（二进制）', binPadded24.join(' '), '']);
+    }
+  }
+
+  // Octal
+  rows.push(['八进制', `0o${octStr}`, '']);
+
+  // Hex
+  rows.push(['十六进制', `0x${hexStr}`, '']);
+  if (num <= 0xFFFFFFFF) {
+    rows.push(['十六进制（补0至32位）', `0x${hexStr.padStart(8, '0')}`, '']);
+  }
+
+  // Bit info
+  rows.push(['位数', `${binStr.length} bit`, '']);
+
+  // ASCII (for printable chars)
+  if (num >= 32 && num <= 126) {
+    rows.push(['ASCII 字符', `'${String.fromCharCode(num)}'`, 'hl2']);
+  }
+
+  // Byte count
+  const bytes = Math.ceil(binStr.length / 8);
+  rows.push(['占用字节', `${bytes} Byte${bytes > 1 ? 's' : ''}`, '']);
+
+  // Max values for this bit width
+  const bits = Math.max(4, Math.ceil(binStr.length / 4) * 4);
+  if (bits <= 32) {
+    const maxUnsigned = Math.pow(2, bits) - 1;
+    rows.push([
+      `${bits}-bit 无符号最大值`,
+      bits <= 32 ? maxUnsigned.toLocaleString() : '—',
+      num === maxUnsigned ? 'hl2' : ''
+    ]);
+  }
+
+  const table = document.getElementById('num-result-table');
+  table.innerHTML = rows.map(([label, value, cls]) =>
+    `<tr><th>${label}</th><td class="${cls}">${value}</td></tr>`
+  ).join('');
+  document.getElementById('num-result').style.display = 'block';
+}
+
+function renderBigIntResult(bigVal, errEl) {
+  // For numbers beyond Number.MAX_SAFE_INTEGER, show limited info
+  errEl.textContent = '';
+  const hexStr = bigVal.toString(16).toUpperCase();
+  const binStr = bigVal.toString(2);
+  const octStr = bigVal.toString(8);
+
+  const rows = [
+    ['十进制', bigVal.toString(), 'hl'],
+    ['二进制', binStr.length > 256 ? `(${binStr.length} 位，过长不显示)` : binStr, ''],
+    ['八进制', `0o${octStr.length > 128 ? octStr.slice(0, 128) + '...' : octStr}`, ''],
+    ['十六进制', `0x${hexStr.length > 64 ? hexStr.slice(0, 64) + '...' : hexStr}`, ''],
+    ['位数', `${binStr.length} bit`, ''],
+  ];
+
+  const table = document.getElementById('num-result-table');
+  table.innerHTML = rows.map(([label, value, cls]) =>
+    `<tr><th>${label}</th><td class="${cls}" style="word-break:break-all;white-space:normal">${value}</td></tr>`
+  ).join('');
+  document.getElementById('num-result').style.display = 'block';
+}
+
+function copyNumResult() {
+  const rows = document.querySelectorAll('#num-result-table tr');
+  const text = Array.from(rows).map(r => {
+    const th = r.querySelector('th')?.textContent || '';
+    const td = r.querySelector('td')?.textContent || '';
+    return `${th}: ${td}`;
+  }).join('\n');
+  copyText(text);
+}
+
+// ====================================================================
+//  AUTO-EXECUTE on page load (calculate default example)
+// ====================================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderAllMasks();
+  doCalculate();
+  // Pre-fill conv fields
+  document.getElementById('conv-cidr').value = 24;
+  document.getElementById('conv-dotted').value = '255.255.255.0';
+  document.getElementById('conv-binary').value = '11111111.11111111.11111111.00000000';
+});
+
+// Also allow pressing Enter to trigger calculations
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const activeTab = document.querySelector('.tab-content.active');
+    if (!activeTab) return;
+    const id = activeTab.id;
+    if (id === 'tab-calc') doCalculate();
+    else if (id === 'tab-conv') doMaskConvert();
+    else if (id === 'tab-number') doNumberConvert();
+    else if (id === 'tab-binary') doBinary();
+    else if (id === 'tab-vlsm') doVLSM();
+  }
+});
+</script>
+
+</body>
+</html>
